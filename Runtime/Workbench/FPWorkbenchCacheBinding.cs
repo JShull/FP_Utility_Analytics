@@ -7,6 +7,39 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
     using System.Linq;
     using System.Threading;
 
+    // Unity's Windows file APIs can fail at 260 characters even after a directory move succeeds.
+    // Budget for the longest product filename (metadata.json) before staging or reserving a write.
+    internal static class FPWorkbenchCachePaths
+    {
+        private const int DirectoryLimit = 259 - 1 - 13;
+        private static bool TooLong(string directory, int extraCharacters = 0) =>
+            Path.DirectorySeparatorChar == '\\' && directory.Length + extraCharacters > DirectoryLimit;
+
+        internal static string Check(string directory, int extraCharacters = 0)
+        {
+            if (TooLong(directory, extraCharacters))
+                throw new PathTooLongException("Workbench cannot safely publish this cache on Windows. Choose a shorter dedicated disk cache root outside Assets.");
+            return directory;
+        }
+
+        // The short name is only a locator. Readers must verify the entire key in the metadata.
+        internal static string Product(string parent, string prefix, string key, out bool compact)
+        {
+            string path = Path.Combine(parent, prefix + key);
+            compact = TooLong(path);
+            return compact ? Check(Path.Combine(parent, prefix.Substring(0, 2) + "-" + key.Substring(0, 24))) : path;
+        }
+
+        internal static string Staging(string parent, string prefix)
+        {
+            string id = Guid.NewGuid().ToString("N");
+            string path = Path.Combine(parent, prefix + id);
+            if (TooLong(path)) path = Check(Path.Combine(parent, ".t-" + id.Substring(0, 24)));
+            if (Directory.Exists(path) || File.Exists(path)) throw new IOException("Cache staging path already exists.");
+            return path;
+        }
+    }
+
     /// <summary>Per-entry coordination shared by explicitly managed datasets. Filesystem work runs only on workers.</summary>
     internal sealed class FPWorkbenchCacheBinding
     {

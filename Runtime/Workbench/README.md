@@ -14,6 +14,8 @@ A reusable Unity tabular viewer and plotter for large CSV recordings. Workbooks 
 
 ## Plot Settings and Figure Window
 
+Drag a source or calculated column header to **Drop column for X** or **Drop column for Y**. A valid drop immediately rebuilds the series and fits the X range. Undo/Redo restores the binding while retaining the current viewport. A drop from another workbook or dataset is rejected. Changing a binding through the fields in Plot Settings still requires **Apply binding / build plot**.
+
 **Plot Settings…** opens one dockable, movable, closable Unity panel. It follows the focused Workbench sheet or scalar Figure Window, shows its target name, and stays on that target while you edit. Independent collapsible sections contain series binding, presentation presets/labels/axis scales, view range/inversion, line/step/point style, grid/Y limits, and framing. Binding changes use **Apply binding / build plot**; presentation changes appear immediately in both the embedded graph and its detached Figure Window. Existing Undo and workbook persistence remain in place. Closing the settings panel leaves the workbook and figures running; it owns no data-session lease.
 
 The **Figure Window** keeps the graph prominent with a compact Fit X / Plot Settings / Export toolbar, mouse-wheel zoom and middle-drag pan. Click a represented sample for a yellow selection ring and row/Y readout. **Show row** navigates its open source sheet with the Y column in view and axis cells boxed; **Clear point** removes the selection. A changed view discards stale inspection state. Detached figures remain editable after the source sheet closes; Show row requires that sheet to be open. Export PNG opens the target figure's image-export controls in Plot Settings.
@@ -24,7 +26,9 @@ After the correction controls/resource readout, **Row Range** accepts **First ro
 
 Scalar, detached scalar, histogram, same-source overlay, scatter and 3D figures opened from a sheet inherit its span. Applying a new span updates open figure panels in place, preserving docking and presentation/camera settings. Exclusion happens before statistics, extrema summaries and point sampling; source-row identities and raw data stay unchanged. UTC plots label elapsed time from the first included UTC timestamp. Range changes support plot-binding Undo/Redo.
 
-Sheet spans and figure links/snapshots save with the workbook and image provenance. Existing unlinked figures for the same source adopt the sheet when its range is first applied. A figure whose source sheet has been closed retains its saved span; workbook-level aligned comparisons retain their explicit alignment-recipe scope. Materialized CSV export retains its own explicit export range.
+**Comparing recordings.** Zooming keeps the UTC origin fixed. Changing the first included row can move elapsed zero. For example, if the first included timestamp is 90 seconds into the recording, X = 5 s represents 95 seconds from the original start. Use the recorded UTC origin and source row to link a sample to another clock. Shared-row and exact-key alignment require compatible keys and do not estimate clock drift.
+
+Sheet spans and figure links/snapshots save with the workbook and image provenance. Existing unlinked figures for the same source adopt the sheet when its range is first applied. A figure whose source sheet has been closed retains its saved span. Workbook-level aligned comparisons retain their explicit alignment-recipe scope. Materialized CSV export retains its own explicit export range.
 
 ## Point inspection and source units
 
@@ -46,7 +50,7 @@ Click a represented sample in the embedded plot to mark it and navigate the tabl
 
 Large data is indexed/read in the background. Plot overviews and point sampling are display representations; source measurements remain unchanged. Resource reservations are estimates, not a measurement of total Unity/process memory.
 
-## Disk quota: current status
+## Disk cache and recovery
 
 A disk quota limits generated cache storage on the drive, not original file size or RAM. Old unused caches may be removed and later rebuilt from unchanged originals. Active caches must stay pinned.
 
@@ -58,13 +62,13 @@ Normal Editor imports, workbook opening, registered-source opening and detached-
 
 `FPWorkbenchCacheSettings` persists a local JSON root/quota configuration with a 4 GiB default and rejects roots inside Assets. The **Disk cache** foldout separates measured usage from estimated write reservations and offers eligible-cache trimming. Unexpected/modified files remain protected. Settings changes require idle views/workers. Live script reload with open real-file views has passed source reverification and cache-lock cleanup.
 
-## Delivery verification
+### Windows paths
 
-[DataWorkbenchPlan.md](DataWorkbenchPlan.md) is complete for the agreed delivery: disk-cache integration/recovery, a real whale-data viewer walkthrough, five inspected graph exports and final verification. Biologging integration, scientific equivalence, advanced spreadsheet features and additional platform work are outside this delivery.
+Choose a short, dedicated cache root outside Assets. Workbench automatically shortens generated folder names when a Windows path would exceed its file budget. The full product key is checked on reopen. Existing short paths keep their original layout. No manual cache migration is required.
 
-Verified in Unity 6000.6.7f1: clean compilation and **170/170 Workbench Edit Mode tests passed**. The real 487,006-row CSV workbook recovered after deliberate isolated-cache eviction; all five plots regenerated from saved recipes. A subsequent trim reclaimed every generated artifact while preserving the source, workbooks and exports. The normal cache configuration is restored and the gallery workbook is open in Unity. See [delivery results](../../Documentation~/WorkbenchDeliveryResults.md) for artifact locations, timings, memory observations and limits.
+Nested plots on aligned datasets need the most space. A managed root of 140 characters was exercised with these products. If Workbench asks for a shorter path, close all tables and detached figures, wait for background work to finish, then change **Workbook Settings > Disk cache** and retry the import. Leave original files, workbooks and protected directories intact. Changing the root does not move existing caches or rewrite saved references.
 
-Earlier detailed API notes and chronological progress logs are preserved in [the archived reference](../../Documentation~/Archive/DataWorkbenchReference.history-2026-11-12.md) and [archived plan](../../Documentation~/Archive/DataWorkbenchPlan.history-2026-11-12.md). They are historical context, not additional current requirements.
+## Figure appearance and annotations
 
 Plot styles also apply to cached overviews: Points draws min/max summary markers at bin centers using Point size; Line and Step retain extrema envelopes and add the corresponding first/last endpoint trace for clean bins. These traces summarize the bin, not every sample. Zoom in for individual samples. Embedded plots, Figure Windows and PNG exports use these conventions.
 
@@ -73,3 +77,9 @@ Figures support up to 16 named points of interest. Select a point and use **Pin 
 Drag the divider between a figure’s settings and graph to adjust the settings panel width.
 
 Plot and figure settings include title and axis-label size (8–64) and alignment, Y-label direction (including stacked upright characters with adjustable character spacing), and a dark or white background. Text automatically contrasts with the background; title and X/Y label colors can be overridden independently. These choices apply to the viewer and PNG export and are stored with the plot or figure. Plot presentation presets also store them.
+
+## Verification
+
+The [completed delivery checklist](DataWorkbenchPlan.md) covers the viewer, plots, exports and managed-cache recovery. See [delivery results](../../Documentation~/WorkbenchDeliveryResults.md) for the original 487,006-row demonstration, cache eviction and regeneration, and subsequent regression runs. Scientific equivalence and external application integration remain separate work.
+
+The [archived reference](../../Documentation~/Archive/DataWorkbenchReference.history-2026-11-12.md) and [archived plan](../../Documentation~/Archive/DataWorkbenchPlan.history-2026-11-12.md) preserve earlier API notes and implementation history.

@@ -104,6 +104,71 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Tests
                 Assert.That((await store.TrimAsync(0)).WithinTarget, Is.True);
             } finally { Directory.Delete(root, true); }
         }
+        [Test] public async Task DeepCacheReopensNestedProductsAndEvictsAllOwnedFiles()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "FPDeep-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try {
+                string path = Path.Combine(root, "store").PadRight(140, 'x');
+                string csv = Path.Combine(root, "original.csv");
+                File.WriteAllText(csv, "x,y,z\n1,2,3\n4,5,6\n");
+                string sourcePath = null, nestedPath = null;
+                for (int pass = 0; pass < 2; pass++) {
+                    using var store = await FPWorkbenchDiskCacheStore.OpenAsync(path, 128L * 1024 * 1024);
+                    var cache = new FPWorkbenchManagedCache(store);
+                    using (var source = pass == 0 ? await cache.ImportAsync(csv, new FPWorkbenchCsvProfile()) : await cache.OpenExistingAsync(sourcePath)) {
+                        var data = source.Dataset; sourcePath = data.CacheDirectory;
+                        var series = await FPWorkbenchSeriesCache.BuildAsync(data, new FPWorkbenchSeriesBinding { YColumn = 1 });
+                        Assert.That((await series.QueryAsync(0, 1)).Maximum, Is.EqualTo(5));
+                        var spatial = await FPWorkbenchPointCache.BuildAsync(data, new[] { 0, 1, 2 });
+                        Assert.That(spatial.ValidCount, Is.EqualTo(2));
+                        var alignment = await FPWorkbenchAlignment.BuildAsync(data, data, new FPWorkbenchAlignmentOptions { Mode = FPWorkbenchAlignmentMode.SharedSourceRows });
+                        var values = await FPWorkbenchAlignedValues.BuildAsync(alignment, 0, 1);
+                        var nested = await FPWorkbenchSeriesCache.BuildAsync(values.Dataset, new FPWorkbenchSeriesBinding { YColumn = 3 });
+                        var scatter = await FPWorkbenchPointCache.BuildAsync(values.Dataset, new[] { 2, 3 });
+                        Assert.That(scatter.ValidCount, Is.EqualTo(2));
+                        Assert.That((await nested.QueryAsync(0, 1)).Maximum, Is.EqualTo(5));
+                        if (pass == 0) nestedPath = nested.DirectoryPath;
+                        else Assert.That(nested.DirectoryPath, Is.EqualTo(nestedPath));
+                        if (Path.DirectorySeparatorChar == '\\')
+                            foreach (string file in Directory.GetFiles(sourcePath, "*", SearchOption.AllDirectories))
+                                Assert.That(file.Length, Is.LessThan(260), file);
+                    }
+                    Assert.That(store.ReservedBytes, Is.Zero);
+                    if (pass == 1) Assert.That((await store.TrimAsync(0)).WithinTarget, Is.True);
+                }
+                Assert.That(Directory.Exists(sourcePath), Is.False);
+                Assert.That(File.ReadAllText(csv), Is.EqualTo("x,y,z\n1,2,3\n4,5,6\n"));
+            } finally { Directory.Delete(root, true); }
+        }
+#if UNITY_EDITOR_WIN
+        [Test] public async Task CompactSeriesRejectsWrongFullKeyAndExcessiveDepthBeforePublication()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "FPKey-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            try {
+                string csv = Path.Combine(root, "original.csv"); File.WriteAllText(csv, "x,y\n1,2\n4,5\n");
+                var data = await FPWorkbenchCsvDataset.ImportAsync(csv, Path.Combine(root, "index").PadRight(190, 'x'), new FPWorkbenchCsvProfile());
+                var first = await FPWorkbenchSeriesCache.BuildAsync(data, new FPWorkbenchSeriesBinding());
+                var other = new FPWorkbenchSeriesBinding { YColumn = 1 };
+                var second = await FPWorkbenchSeriesCache.BuildAsync(data, other);
+                // Same source, different binding. Replace a complete product, including its otherwise valid payload hashes.
+                Directory.Move(second.DirectoryPath, Path.Combine(root, "saved"));
+                Directory.Move(first.DirectoryPath, second.DirectoryPath);
+                try { await FPWorkbenchSeriesCache.BuildAsync(data, other); Assert.Fail("Mismatched full series key was accepted."); }
+                catch (InvalidDataException) { }
+                var deep = await FPWorkbenchCsvDataset.ImportAsync(csv, Path.Combine(root, "deep").PadRight(218, 'x'), new FPWorkbenchCsvProfile());
+                try { await FPWorkbenchSeriesCache.BuildAsync(deep, other); Assert.Fail("An unpublishable cache was accepted."); }
+                catch (PathTooLongException ex) { Assert.That(ex.Message, Does.Contain("shorter")); }
+                Assert.That(Directory.GetDirectories(deep.CacheDirectory), Is.Empty);
+                using var store = await FPWorkbenchDiskCacheStore.OpenAsync(Path.Combine(root, "store").PadRight(201, 'x'), 64L * 1024 * 1024);
+                try { using var lease = await new FPWorkbenchManagedCache(store).ImportAsync(csv, new FPWorkbenchCsvProfile()); Assert.Fail("Insufficient room for the manifest."); }
+                catch (PathTooLongException ex) { Assert.That(ex.Message, Does.Contain("shorter")); }
+                Assert.That(store.ReservedBytes, Is.Zero);
+                Assert.That(await store.MeasureAsync(), Is.Zero, "Manifest path refusal must happen before writing any payload.");
+            } finally { Directory.Delete(root, true); }
+        }
+#endif
         [Test] public async Task GeneratedSeriesSpatialAndAlignedProductsRemainOwnedAndEvictTogether()
         {
             string root = Path.Combine(Path.GetTempPath(), "FPManagedProducts-" + Guid.NewGuid().ToString("N"));

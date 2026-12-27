@@ -36,12 +36,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep generated Workbench cache paths within the Windows file path budget for deep roots, including nested plots on aligned data. Compact paths retain full identity checks. Refuse writes that cannot fit before publishing the affected cache.
+- Updated Editor regression tests to verify immediate column-drop plotting and fit, Undo/Redo, and preservation of the active binding across row reveal and workbook save/reopen.
+
 - Workbench parameter sidebar now uses shared FuzzPhyte section dividers and headings; series bindings stay together, with separate figure-window, labels/axes, range, style, grid/limits and frame/fit groups.
 
 - 3D axis segments now clip against camera depth and viewport boundaries instead of disappearing when an endpoint leaves the view.
 - Workbench table/graph divider now preserves the grab offset and control capture across layout changes. Repeated vertical drags resize smoothly without reloading the table page.
 
 ### Documentation
+
+- Documented Workbench setup, assembly references, column drops, UTC range origins and Windows cache recovery in the package and Workbench guides.
+- Recorded [198 passing Edit Mode tests](Documentation~/WorkbenchDeliveryResults.md) in each of the normal and extended Windows TEMP runs on Unity 6000.7.0f1.
 
 - Completed the fixed Workbench delivery checklist: 170/170 connected Edit Mode tests, real-file isolated-cache eviction/recovery and regenerated figures, five inspected image/provenance exports, and recorded timings/memory limits in Documentation~/WorkbenchDeliveryResults.md.
 

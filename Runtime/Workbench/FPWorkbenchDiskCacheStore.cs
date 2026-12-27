@@ -93,12 +93,14 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
             if (estimatedPayloadBytes > QuotaBytes - ManifestAllowance) throw new IOException("The estimated cache write exceeds this store's quota. Increase the quota or choose another dedicated root.");
             long bytes = checked(estimatedPayloadBytes + ManifestAllowance);
             return MutateAsync(() => {
+                // Budget entry.fpcache.tmp before evicting anything or accepting a new CSV.
+                string id = Guid.NewGuid().ToString("N");
+                string directory = FPWorkbenchCachePaths.Check(Path.Combine(payloadRoot, id), ".tmp".Length);
                 var trim = TrimCore(QuotaBytes - bytes, cancellation);
                 lock (gate) {
                     if (!trim.WithinTarget) throw new IOException("Cache quota is occupied by pinned, pending or protected entries. Close unused views, finish/cancel workers, increase the quota, or choose another dedicated root. Unexpected/modified files remain protected.");
                     if (entries.Count >= MaximumEntries) throw new IOException("Cache entry capacity is full; trim unused entries before reserving another.");
-                    string id = Guid.NewGuid().ToString("N");
-                    var entry = new Entry { Id = id, Directory = Path.Combine(payloadRoot, id), LastUse = NextUse(), Reserved = bytes, Pending = true, Pins = 1 };
+                    var entry = new Entry { Id = id, Directory = directory, LastUse = NextUse(), Reserved = bytes, Pending = true, Pins = 1 };
                     if (Directory.Exists(entry.Directory) || File.Exists(entry.Directory)) throw new IOException("Cache identity collision.");
                     entries.Add(id, entry); reserved = checked(reserved + bytes); return new WriteLease(this, entry);
                 }

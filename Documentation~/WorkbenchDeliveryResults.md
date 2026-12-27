@@ -1,6 +1,25 @@
 ﻿# Workbench delivery evidence
 
-Delivery scope: [the fixed checklist](../Runtime/Workbench/DataWorkbenchPlan.md). This note records acceptance evidence; it adds no requirements.
+The [fixed checklist](../Runtime/Workbench/DataWorkbenchPlan.md) covers the original November delivery. The checks below distinguish later regression testing from that demonstration.
+
+## Editor and Windows cache regression checks — 2026-12-27
+
+Unity 6000.7.0f1 on Windows ran the full `com.fuzzphyte.utility.analytics.workbench.tests` assembly in batch Edit Mode twice. Both processes exited with code 0. Each run included the explicit 487,006-row recovered CSV test.
+
+| Temporary directory | Passed | Failed | Skipped | Inconclusive | NUnit duration |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Normal Windows user TEMP | 198 | 0 | 0 | 0 | 66.23 s |
+| Extended TEMP and TMP, 79 characters | 198 | 0 | 0 | 0 | 63.92 s |
+
+These runs covered Editor windows through automated tests. The manual graph-gallery walkthrough, Play Mode and standalone package installation were outside this check.
+
+The original drag test expected a staged edit. The current Editor applies a valid source or calculated column drop immediately. The revised test verifies an actual series build, X fit, rejection of foreign or mismatched identifiers, Undo/Redo and calculated-column reordering. The projection test now compares the active binding immediately before and after revealing a row, then verifies the saved Y column after reopening. Its previous snapshot predated the plotted series.
+
+The Windows run originally failed to open generated files with paths of 260–264 characters. Workbench now budgets for payloads, staging directories and the temporary ownership manifest. Compact series metadata stores the full key. Spatial and alignment metadata already verify their full keys. The original series format remains in use for short paths.
+
+The deep-root fixture builds and reopens series, spatial points, alignment, aligned values and nested plots under a 140-character managed root. It verifies all generated file paths stay below 260 characters on Windows, evicts the entry and checks the original CSV. A second fixture substitutes a different complete series for the same dataset and checks that identity verification rejects it. It also exercises refusal before publication when even the compact path or temporary manifest cannot fit. The managed-window fixture checks cleanup after detached plots separately from the later cancelled import.
+
+The following sections preserve the earlier delivery and UI checks. Their references to windows left open and local machine state apply to those sessions.
 
 ## Sheet row-range verification
 

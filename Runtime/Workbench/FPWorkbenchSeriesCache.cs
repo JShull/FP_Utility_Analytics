@@ -70,10 +70,11 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
                 }
                 using var sha = SHA256.Create(); key = Hex(sha.ComputeHash(buffer.ToArray()));
             }
-            string target = Path.Combine(dataset.CacheDirectory, "series-" + key);
+            string target = FPWorkbenchCachePaths.Product(dataset.CacheDirectory, "series-", key, out bool compact);
+            string storedKey = compact ? key : null;
             using var publication = dataset.CacheBinding?.Begin(target, checked(settings.Rows.Count(dataset.RowCount) * 34 + 65536), token);
-            if (Directory.Exists(target)) return Qualify(Open(dataset, target, settings, token));
-            string staging = Path.Combine(dataset.CacheDirectory, ".series-" + Guid.NewGuid().ToString("N"));
+            if (Directory.Exists(target)) return Qualify(Open(dataset, target, settings, storedKey, token));
+            string staging = FPWorkbenchCachePaths.Staging(dataset.CacheDirectory, ".series-");
             Directory.CreateDirectory(staging); bool published = false;
             try
             {
@@ -149,14 +150,16 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
                 dataset.ValidateUnchanged();
                 using (var metadata = new BinaryWriter(File.Create(Path.Combine(staging, "series.bin"))))
                 {
-                    metadata.Write(Magic); metadata.Write(1); metadata.Write(dataset.DatasetId); metadata.Write(dataset.RowCount); metadata.Write(count);
+                    metadata.Write(Magic); metadata.Write(compact ? 2 : 1);
+                    if (compact) metadata.Write(key);
+                    metadata.Write(dataset.DatasetId); metadata.Write(dataset.RowCount); metadata.Write(count);
                     metadata.Write(first); metadata.Write(previous); metadata.Write(origin);
                     metadata.Write(Hash(Path.Combine(staging, "points.bin"), token));
                     for (int i = 0; i < count; i++) metadata.Write(Hash(LevelPath(staging, i), token));
                 }
                 token.ThrowIfCancellationRequested();
                 try { Directory.Move(staging, target); published = true; }
-                catch (IOException) when (Directory.Exists(target)) { return Qualify(Open(dataset, target, settings, token)); }
+                catch (IOException) when (Directory.Exists(target)) { return Qualify(Open(dataset, target, settings, storedKey, token)); }
                 var owned = new string[count + 2]; owned[0] = "points.bin"; owned[1] = "series.bin";
                 for (int i = 0; i < count; i++) owned[i + 2] = Path.GetFileName(LevelPath(target, i));
                 publication?.Complete(owned);
@@ -164,11 +167,13 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
             }
             finally { if (!published && Directory.Exists(staging)) Directory.Delete(staging, true); }
         }
-        private static FPWorkbenchSeriesCache Open(FPWorkbenchCsvDataset dataset, string target, FPWorkbenchSeriesBinding settings, CancellationToken token)
+        private static FPWorkbenchSeriesCache Open(FPWorkbenchCsvDataset dataset, string target, FPWorkbenchSeriesBinding settings, string storedKey, CancellationToken token)
         {
             dataset.ValidateUnchanged();
             using var metadata = new BinaryReader(File.OpenRead(Path.Combine(target, "series.bin")));
-            if (metadata.BaseStream.Length > 16384 || metadata.ReadInt32() != Magic || metadata.ReadInt32() != 1 || metadata.ReadString() != dataset.DatasetId || metadata.ReadInt64() != dataset.RowCount) throw new InvalidDataException("Invalid series cache identity/version.");
+            if (metadata.BaseStream.Length > 16384 || metadata.ReadInt32() != Magic || metadata.ReadInt32() != (storedKey == null ? 1 : 2) ||
+                (storedKey != null && metadata.ReadString() != storedKey) || metadata.ReadString() != dataset.DatasetId || metadata.ReadInt64() != dataset.RowCount)
+                throw new InvalidDataException("Invalid series cache identity/version.");
             int levels = metadata.ReadInt32();
             if (levels < 1 || levels > 32) throw new InvalidDataException("Invalid pyramid levels.");
             double first = metadata.ReadDouble(), last = metadata.ReadDouble(); long origin = metadata.ReadInt64();

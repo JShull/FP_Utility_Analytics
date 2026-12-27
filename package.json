@@ -2,7 +2,7 @@
     "name": "com.fuzzphyte.utility.analytics",
     "version": "0.4.0",
     "displayName": "FP Analytics",
-    "description": "FP Analytics is a set of simple statistics that can be used for simple game/event stats. It contains calculators to allow you to combine results from events. You will need to also make sure you have added the https://github.com/JShull/FP_Utility.git to your Unity package manager as a git url.",
+    "description": "FP Analytics provides gameplay statistics, event reporting and the Data Workbench for large CSV recordings. Inspect and correct tables, build 2D and 3D figures, save workbooks and export data or images with provenance. Install FP Utility separately.",
     "unity": "6000.0",
     "unityRelease": "1f8",
     "documentationUrl": "https://github.com/jshull/FP_Utility_Analytics/README.md",

@@ -145,10 +145,13 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Tests
                 type.GetMethod("BeginSelectionFrame", flags).Invoke(window, new object[] { sheet }); plotSettings.StartX = 55; plotSettings.EndX = 65;
                 while (type.GetField("selectionFrameWork", flags).GetValue(window) != null && DateTime.UtcNow < deadline) yield return null;
                 Assert.That(plotSettings.StartX, Is.EqualTo(55)); Assert.That(plotSettings.EndX, Is.EqualTo(65));
+                var beforeReveal = ((FPWorkbenchSeriesBinding)st.GetField("Binding").GetValue(sheet)).Copy(data.ColumnCount);
+                Assert.That(beforeReveal.YColumn, Is.EqualTo(series.Binding.YColumn));
                 Assert.That((bool)type.GetMethod("RequestFigureRow", flags).Invoke(window, new object[] { data.DatasetId, 1L, new[] { 1 } }), Is.True);
                 Assert.That(layout.Projection.Hidden, Is.Empty); Assert.That((int)st.GetField("FirstColumn").GetValue(sheet), Is.EqualTo(2));
                 Assert.That((long)st.GetField("FirstRow").GetValue(sheet), Is.EqualTo(1));
-                Assert.That(((FPWorkbenchSeriesBinding)st.GetField("Binding").GetValue(sheet)).YColumn, Is.EqualTo(document.Sheets[0].Binding.YColumn));
+                Assert.That(JsonUtility.ToJson(st.GetField("Binding").GetValue(sheet)), Is.EqualTo(JsonUtility.ToJson(beforeReveal)),
+                    "Revealing a row must preserve the active plot binding, including its row range.");
                 Undo.IncrementCurrentGroup();
                 type.GetMethod("ChangeFrozenColumn", flags).Invoke(window, new object[] { sheet, ids[0], true });
                 Undo.FlushUndoRecordObjects(); Undo.PerformUndo(); Assert.That(layout.Projection.Frozen, Is.Empty);
@@ -174,6 +177,7 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Tests
                 var frozenLoad = FPWorkbenchDocumentFile.LoadAsync(Path.Combine(root, "frozen.fpworkbook"));
                 while (!frozenLoad.IsCompleted) yield return null;
                 Assert.That(frozenLoad.GetAwaiter().GetResult().Document.Sheets[0].Columns.Projection.Frozen, Is.EqualTo(new[] { ids[0], ids[4] }));
+                Assert.That(frozenLoad.Result.Document.Sheets[0].Binding.YColumn, Is.EqualTo(beforeReveal.YColumn));
                 Assert.That((bool)type.GetMethod("RequestFigureRow", flags).Invoke(window, new object[] { data.DatasetId, 0L, new[] { 4, 3 } }), Is.True);
                 Assert.That(st.GetField("FirstColumn").GetValue(sheet), Is.EqualTo(3), "Pinned columns do not count toward scrolling offsets.");
                 type.GetMethod("PreserveWorkingMetadata", flags).Invoke(window, null);

@@ -86,10 +86,10 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
         {
             var left = alignment.LeftSource; var right = alignment.RightSource;
             token.ThrowIfCancellationRequested(); left.ValidateUnchanged(); right.ValidateUnchanged(); alignment.ValidatePayload(token);
-            string target = Path.Combine(left.CacheDirectory, "av-" + expected.Key.Substring(0, 32));
+            string target = FPWorkbenchCachePaths.Check(Path.Combine(left.CacheDirectory, "av-" + expected.Key.Substring(0, 32)));
             using var publication = left.CacheBinding?.Begin(target, checked(expected.Alignment.MatchedPairs * 128 + 4L * 1024 * 1024 + 256), token);
             if (Directory.Exists(target)) { ReadMetadata(target, expected, token); return target; }
-            string staging = Path.Combine(left.CacheDirectory, ".av-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(staging);
+            string staging = FPWorkbenchCachePaths.Staging(left.CacheDirectory, ".av-"); Directory.CreateDirectory(staging);
             try
             {
                 var changes = alignment.Provenance;

@@ -86,10 +86,10 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
             FPWorkbenchChangeSnapshot changes, FPWorkbenchInvalidPolicy policy, string formula, string correction, string key, FPWorkbenchRowRange rows, FPWorkbenchSeriesBinding coordinate, CancellationToken token)
         {
             token.ThrowIfCancellationRequested(); data.ValidateUnchanged();
-            string target = Path.Combine(data.CacheDirectory, "spatial-" + key);
+            string target = FPWorkbenchCachePaths.Product(data.CacheDirectory, "spatial-", key, out _);
             using var publication = data.CacheBinding?.Begin(target, checked(rows.Count(data.RowCount) * 33 + 65536), token);
             if (Directory.Exists(target)) return Open(data, target, key, formula, correction, columns.Length == 3, rows, coordinate != null, token);
-            string staging = Path.Combine(data.CacheDirectory, ".spatial-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(staging);
+            string staging = FPWorkbenchCachePaths.Staging(data.CacheDirectory, ".spatial-"); Directory.CreateDirectory(staging);
             try
             {
                 long count = 0, blockStart = 0, origin = 0; bool originSet = false; var block = new Extent(); var total = new Extent();

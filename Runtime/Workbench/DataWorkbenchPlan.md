@@ -1,6 +1,6 @@
 # Data Workbench: delivery checklist
 
-Agreed scope — 2026-11-12. **Completed 2026-11-12**, without extending the delivery scope. Evidence, timings, artifact locations and limitations: [WorkbenchDeliveryResults.md](../../Documentation~/WorkbenchDeliveryResults.md). The starting-point notes below describe the pre-delivery state.
+**Completed 2026-11-12.** This checklist records the original scope. The starting-point notes describe the state before delivery. For current usage, see the [Workbench guide](README.md). The [verification record](../../Documentation~/WorkbenchDeliveryResults.md) includes the December Editor and Windows cache checks alongside the original timings, artifact locations and limitations.
 
 ## Deliverable and boundaries
 

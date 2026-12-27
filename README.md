@@ -1,17 +1,18 @@
 # FP Utility Analytics
 
-See the [Data Workbench implementation plan](Runtime/Workbench/DataWorkbenchPlan.md) and [initial workbench usage](Runtime/Workbench/README.md) for the separate disk-backed sheet/plot module. The initial slice is available under **FuzzPhyte > Utility > Analytics > Data Workbench**; remaining milestones are tracked in the plan. Existing event/stat features remain unchanged and are described below.
+FP Utility Analytics provides two independently usable workflows. **Data Workbench** explores recorded CSV data. **Gameplay statistics** collects and summarizes events, scores, timers and other in-scene values.
 
-FP Utility Analytics is a lightweight stat collection and calculation package for
-Unity projects. It is designed for simple gameplay, UI, and event analytics where
-you want local stat histories, summary calculations, and ScriptableObject metadata
-without bringing in a full database or external analytics service.
+## Data Workbench
 
-Use this package for small to medium in-scene stats such as score events, pickups,
-timers, booleans, averages, min/max values, and game-clock timing. For high-volume
-telemetry or production-scale data storage, use a dedicated analytics backend.
+Open **FuzzPhyte > Utility > Analytics > Data Workbench**. In **Workbook Settings**, select the CSV encoding and file, then choose **Add sheet**. After verification, drag a numeric column onto a plot axis or configure the binding in **Plot Settings**.
 
-## What It Provides
+- Browse large, disk-indexed recordings and organize up to eight open sheet views.
+- Inspect original values alongside corrections, masks and calculated columns. Save a `.fpworkbook` and keep the original recordings available for verification and recovery.
+- Plot scalar series, histograms, same-source overlays, aligned scatter and 3D points. Export selected data or PNG figures with provenance.
+
+See the [Workbench guide](Runtime/Workbench/README.md) for row ranges, UTC origins, cache settings and exports. The [completed delivery checklist](Runtime/Workbench/DataWorkbenchPlan.md) and [verification record](Documentation~/WorkbenchDeliveryResults.md) cover the original demonstration and subsequent checks.
+
+## Gameplay statistics
 
 - `StatReportArgs<T>`: a timestamped stat entry with details and typed data.
 - `FP_Stat<T, A>`: a non-Mono stat history with start/end/reset and calculator support.
@@ -265,11 +266,15 @@ To add a new calculation:
 
 Please see [package.json](package.json) for package metadata.
 
-Runtime assembly reference:
+Install [FP Utility](https://github.com/JShull/FP_Utility.git) separately. The package manifest does not fetch it automatically.
 
-- `com.fuzzphyte.utility`
+| Assembly to reference | Purpose | Explicit assembly references |
+| --- | --- | --- |
+| `com.fuzzphyte.utility.analytics` | Gameplay statistics | `com.fuzzphyte.utility` |
+| `com.fuzzphyte.utility.analytics.workbench` | CSV, tables, caches, plot data and exports | None beyond engine and framework APIs |
+| `com.fuzzphyte.utility.analytics.workbench.editor` | Unity Editor windows | Workbench runtime, FP Utility runtime and Editor |
 
-Sample/editor assemblies additionally reference analytics, utility samples, and Unity editor APIs where needed.
+Runtime Workbench types use the namespace `FuzzPhyte.Utility.Analytics.WorkBench`. Keep the Editor assembly out of player code.
 
 ## License Notes
 

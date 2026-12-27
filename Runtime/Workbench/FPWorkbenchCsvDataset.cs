@@ -56,8 +56,9 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
             if (Directory.Exists(target) || File.Exists(target)) throw new IOException("Choose a new cache directory. Existing files are not overwritten.");
             string parent = Path.GetDirectoryName(target);
             if (string.IsNullOrEmpty(parent)) throw new IOException("A non-root cache directory is required.");
+            FPWorkbenchCachePaths.Check(target);
+            string staging = FPWorkbenchCachePaths.Staging(parent, ".fp-workbench-");
             Directory.CreateDirectory(parent);
-            string staging = Path.Combine(parent, ".fp-workbench-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(staging);
             bool published = false;
             try

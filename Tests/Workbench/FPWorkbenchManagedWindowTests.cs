@@ -96,7 +96,8 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Tests
                     Assert.That(trim.GetAwaiter().GetResult().RemovedEntries, Is.Zero, "Each remaining detached view owns its cache independently.");
                     plots[i].Close(); UnityEngine.Object.DestroyImmediate(plots[i]); plots[i] = null;
                 }
-                yield return Until(() => store.IsIdle); trim = store.TrimAsync(0); yield return Until(() => trim.IsCompleted); trim.GetAwaiter().GetResult();
+                yield return Until(() => store.IsIdle); trim = store.TrimAsync(0); yield return Until(() => trim.IsCompleted);
+                Assert.That(trim.GetAwaiter().GetResult().WithinTarget, Is.True, "All detached plot products must be owned and evictable before testing cancellation.");
                 File.WriteAllText(csv, "x,y,z\n9,2,3\n4,5,6\n");
                 window = ScriptableObject.CreateInstance<FPDataWorkbenchWindow>(); window.ShowUtility(); Set(window, "workbookName", "Sentinel workbook");
                 Call(window, "OpenWorkbook", workbook);

@@ -103,10 +103,10 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
             FPWorkbenchChangeSnapshot leftChanges, FPWorkbenchChangeSnapshot rightChanges, string key, CancellationToken token)
         {
             token.ThrowIfCancellationRequested(); left.ValidateUnchanged(); right.ValidateUnchanged();
-            string target = Path.Combine(left.CacheDirectory, "alignment-" + key);
+            string target = FPWorkbenchCachePaths.Product(left.CacheDirectory, "alignment-", key, out _);
             using var publication = left.CacheBinding?.Begin(target, checked(Math.Min(left.RowCount, right.RowCount) * 16 + 4L * 1024 * 1024), token);
             if (Directory.Exists(target)) return Open(left, right, target, key, token);
-            string staging = Path.Combine(left.CacheDirectory, ".alignment-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(staging);
+            string staging = FPWorkbenchCachePaths.Staging(left.CacheDirectory, ".alignment-"); Directory.CreateDirectory(staging);
             var metadata = new FPWorkbenchAlignmentMetadata { Key = key, Options = options, LeftDatasetId = left.DatasetId, RightDatasetId = right.DatasetId,
                 LeftSourcePath = left.SourcePath, RightSourcePath = right.SourcePath, LeftCorrectionFingerprint = leftChanges?.Fingerprint ?? "original", RightCorrectionFingerprint = rightChanges?.Fingerprint ?? "original",
                 HasLeftCorrectionSnapshot = leftChanges != null, HasRightCorrectionSnapshot = rightChanges != null,
