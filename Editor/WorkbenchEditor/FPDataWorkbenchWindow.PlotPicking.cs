@@ -21,6 +21,41 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Editor
         private FPWorkbenchSeriesPoint? pickedPlotPoint;
         private Rect embeddedPlotRect;
         private bool linkedCellsOnly, linkedRowHeader;
+        private EditorWindow cursorOwner;
+        private FPWorkbenchSeriesCache cursorSeries;
+        private double cursorX;
+
+        /// <summary>Raised for a committed embedded point pick. The row is the original zero-based source row.</summary>
+        public event Action<FPWorkbenchSeriesCache, FPWorkbenchSeriesPoint> UtcPointSelected;
+
+        /// <summary>Current verified UTC plot. Retain the dataset cache before starting an independent worker.</summary>
+        public bool TryGetUtcPlot(out string sheetId, out FPWorkbenchCsvDataset data, out FPWorkbenchSeriesCache series)
+        {
+            var sheet = Current;
+            var session = sheet?.FigureLease?.Session;
+            sheetId = null; data = null; series = null;
+            if (session == null || session.IsDisposed || session.IsBuilding || session.Error != null ||
+                !sheet.ShowPlot || sheet.Dataset == null || sheet.Series == null || session.Series != sheet.Series ||
+                sheet.Series.XMode != FPWorkbenchXMode.UtcDateTime) return false;
+            sheetId = sheet.Id; data = sheet.Dataset; series = sheet.Series;
+            return true;
+        }
+
+        /// <summary>Draw an external UTC cursor without changing selection, focus, range or saved metadata. Pass null to release.</summary>
+        public bool SetUtcCursor(EditorWindow owner, FPWorkbenchSeriesCache series, long? utcTicks)
+        {
+            if (owner == null || (cursorOwner != null && cursorOwner != owner)) return false;
+            if (!utcTicks.HasValue) {
+                if (cursorSeries != null) Repaint();
+                cursorOwner = null; cursorSeries = null; return true;
+            }
+            if (series == null || Current?.Series != series || series.XMode != FPWorkbenchXMode.UtcDateTime ||
+                utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks) return false;
+            double x = (utcTicks.Value - series.OriginUtcTicks) / (double)TimeSpan.TicksPerSecond;
+            if (cursorSeries != series || cursorX != x) Repaint();
+            cursorOwner = owner; cursorSeries = series; cursorX = x;
+            return true;
+        }
 
         private void CancelPlotPick(bool clear)
         {
@@ -50,6 +85,7 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Editor
                 RevealPlotPoint(sheet, series.Binding, selected.Value);
                 sheet.GraphSelection ??= new FPWorkbenchGraphSelection(this);
                 sheet.GraphSelection.Select(FPWorkbenchGraphSelection.Scalar(workbookId, sheet.Id, sheet.Dataset.DatasetId, series.Binding, selected.Value.Row));
+                if (series.XMode == FPWorkbenchXMode.UtcDateTime) UtcPointSelected?.Invoke(series, selected.Value);
             } catch (OperationCanceledException) { }
             catch (Exception ex) { error = "Point inspection failed: " + ex.Message; }
             return true;
@@ -81,6 +117,13 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench.Editor
         private void DrawPlotPointSelection(Sheet sheet, Rect rect, bool currentView)
         {
             if (Event.current.type == EventType.Repaint) embeddedPlotRect = rect;
+            if (Event.current.type == EventType.Repaint && currentView && cursorOwner != null && cursorSeries != null &&
+                cursorSeries == sheet.Series && cursorX >= cursorSeries.FirstX && cursorX <= cursorSeries.LastX &&
+                cursorX >= summary.StartX && cursorX <= summary.EndX &&
+                FPWorkbenchPlotView.TryScalarAxes(rect, summary, sheet.Plot, out var area, out var xAxis, out _)) {
+                float x = area.x + (float)xAxis.Fraction(cursorX) * area.width;
+                EditorGUI.DrawRect(new Rect(x - 1, area.y, 2, area.height), FuzzPhyte.Utility.Editor.FP_Utility_Editor.WarningColor);
+            }
             if (currentView && Event.current.type == EventType.MouseDown && Event.current.button == 0 && FPWorkbenchPlotView.ContainsPoint(FPWorkbenchPlotView.PlotRect(rect, sheet.Plot), Event.current.mousePosition)) {
                 BeginPlotPick(sheet, rect, Event.current.mousePosition); Event.current.Use();
             }

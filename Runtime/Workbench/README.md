@@ -50,7 +50,13 @@ Click a represented sample in the embedded plot to mark it and navigate the tabl
 
 Large data is indexed/read in the background. Plot overviews and point sampling are display representations; source measurements remain unchanged. Resource reservations are estimates, not a measurement of total Unity/process memory.
 
+## Linked Editor playhead
+
+The active embedded UTC plot exposes `FPDataWorkbenchWindow.TryGetUtcPlot`, `UtcPointSelected` and `SetUtcCursor`. A committed pick identifies the original zero-based row. A linked Editor window can display a UTC tick position and release it with a null timestamp. The cursor is transient and leaves plot range and workbook selection alone. `FPWorkbenchSeriesCache.TryReadUtcTicks` applies the admitted UTC format to raw date/time cells. Retain the dataset cache before starting a worker. Biologging consumes this API. Workbench has no dependency on Biologging.
+
 ## Disk cache and recovery
+
+On Windows the default store is `%LOCALAPPDATA%\FuzzPhyte\Analytics\Workbench\ManagedCache`. The root and quota are per Windows account across projects. Only one Editor process can hold the store lock at once. The 4 GiB default quota applies to this store alone. Other FuzzPhyte folders can contain independent downloads, preferences, reference material or exports. Use **Workbook Settings > Disk cache** to manage Workbench entries.
 
 A disk quota limits generated cache storage on the drive, not original file size or RAM. Old unused caches may be removed and later rebuilt from unchanged originals. Active caches must stay pinned.
 

@@ -21,6 +21,13 @@ namespace FuzzPhyte.Utility.Analytics.WorkBench
         public double FirstX { get; }
         public double LastX { get; }
         public long OriginUtcTicks { get; }
+        public FPWorkbenchXMode XMode => binding.XMode;
+        /// <summary>Parse original column text with this verified series' UTC format, independent of its visible row range.</summary>
+        public bool TryReadUtcTicks(string date, string time, out long ticks)
+        {
+            ticks = 0;
+            return XMode == FPWorkbenchXMode.UtcDateTime && FPWorkbenchUtcTimestamp.TryRead(date, time, binding.UtcFormat, out ticks);
+        }
         public long RowCount => binding.Rows.Count(dataset.RowCount);
         public long FirstSourceRow => binding.Rows.First(dataset.RowCount);
         public string YName { get; private set; }
