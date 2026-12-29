@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-28
+
+- Use the shared `FP_VERBOSE_DIAGNOSTICS` symbol to log analytics manager initialization.
+
 - Expose the active embedded UTC plot, committed sample picks, a transient external playhead and the verified series timestamp parser for linked Editor tools.
 
 - Consolidate scalar binding, labels, axes, style, range and grid controls into one dockable Plot Settings panel following the focused sheet/Figure Window. Keep Figure Windows focused on the graph with compact navigation, point inspection and source-row reveal.

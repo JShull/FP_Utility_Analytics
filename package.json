@@ -1,6 +1,6 @@
 {
     "name": "com.fuzzphyte.utility.analytics",
-    "version": "0.4.0",
+    "version": "0.5.0",
     "displayName": "FP Analytics",
     "description": "FP Analytics provides gameplay statistics, event reporting and the Data Workbench for large CSV recordings. Inspect and correct tables, build 2D and 3D figures, save workbooks and export data or images with provenance. Install FP Utility separately.",
     "unity": "6000.0",

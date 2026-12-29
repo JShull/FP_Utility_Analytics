@@ -1,5 +1,7 @@
 # FP Utility Analytics
 
+Version: **0.5.0**
+
 FP Utility Analytics provides two independently usable workflows. **Data Workbench** explores recorded CSV data. **Gameplay statistics** collects and summarizes events, scores, timers and other in-scene values.
 
 ## Data Workbench
@@ -261,6 +263,10 @@ To add a new calculation:
 - Create an `AStatCalculator<T>` implementation.
 - Add the calculation branch in `FP_Stat<T, A>.RunCalculators(...)`.
 - Add a display label in `StatCalculationFormat.ReturnFormatStatType(...)`.
+
+## Diagnostics
+
+Add `FP_VERBOSE_DIAGNOSTICS` to the active build profile's Scripting Define Symbols to trace analytics manager initialization. Warnings and errors remain enabled without the symbol.
 
 ## Dependencies
 

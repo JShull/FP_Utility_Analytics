@@ -44,7 +44,9 @@ namespace FuzzPhyte.Utility.Analytics
             if (Instance == null)
             {
                 Instance = this;
-                Debug.LogWarning($"Awake via {this.gameObject.name}, I am the chosen one... I will live on forever");
+#if FP_VERBOSE_DIAGNOSTICS
+                Debug.Log($"[FP_StatManager] Registered {gameObject.name} as the active instance.", this);
+#endif
                 if (KeepOnLoad)
                 {
                     DontDestroyOnLoad(gameObject);
